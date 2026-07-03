@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SeaOasis — 바다를 더 가깝고 안전하게</title>
+  <meta name="description" content="전 세계 다이버들이 Sea-Buddy로 수집한 바다를 하나의 3D 디지털 트윈으로. 지구본에서 바다를 골라 잠수해 보세요." />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css" />
+  <link rel="stylesheet" href="css/style.css?v=9" />
+</head>
+<body>
+  <div id="app">
+    <!-- WebGL canvas -->
+    <canvas id="scene"></canvas>
+
+    <!-- Hero background video (full-screen) -->
+    <div id="intro-bg">
+      <video id="hero-video" autoplay muted loop playsinline preload="auto">
+        <source src="assets/hero.mp4" type="video/mp4" />
+      </video>
+      <div id="hero-overlay"></div>
+    </div>
+
+    <!-- Depth vignette / colour grade -->
+    <div id="vignette"></div>
+
+    <!-- Intro screen UI (editorial hero over the aerial sea) -->
+    <div id="intro-ui">
+      <header class="chrome-top">
+        <div class="brand">
+          <span class="brand-mark"></span>
+          <span class="brand-name"><b>Sea</b>Oasis</span>
+          <span class="brand-tag">Ocean Digital Twin</span>
+        </div>
+        <div class="meta">
+          <span class="meta-line"><span class="meta-k">Status</span><span class="meta-v"><span class="dot">●</span> Live</span></span>
+          <span class="meta-line"><span class="meta-k">Field Unit</span><span class="meta-v">Sea-Buddy 01</span></span>
+        </div>
+      </header>
+
+      <div class="hero">
+        <div class="eyebrow"><span class="idx">01</span><span class="tick"></span>잠수 시작 · Dive In</div>
+        <h1 class="display">
+          <span class="d-sm">하늘에서 내려다본</span>
+          <span class="d-lg">세계의 <em>바다</em></span>
+          <span class="d-accent">An aerial atlas of every ocean</span>
+        </h1>
+        <div class="hero-foot">
+          <span class="hair"></span>
+          <p class="lead">Sea-Buddy가 남긴 항적을 따라 —<br />수면을 클릭하면 그대로 <b>강하(急下)</b>합니다.</p>
+        </div>
+        <button class="cta" type="button"><span class="cta-t">바다로 강하</span><span class="cta-i">↓</span></button>
+      </div>
+    </div>
+
+    <!-- Custom magnetic cursor (globe screen) -->
+    <div id="cursor"><span class="c-ring"></span><span class="c-dot"></span></div>
+
+    <!-- Globe screen UI -->
+    <div id="globe-ui" class="fade">
+      <header class="chrome-top">
+        <div class="brand">
+          <span class="brand-mark"></span>
+          <span class="brand-name"><b>Sea</b>Oasis</span>
+          <span class="brand-tag">Ocean Digital Twin</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num" id="spot-num">00</span>
+          <span class="stat-lab"><b>전 세계 다이브 스팟</b>Sea-Buddy Crowdsourced Atlas</span>
+        </div>
+      </header>
+      <footer class="chrome-bottom">
+        <div class="eyebrow"><span class="idx">02</span><span class="tick"></span>탐색 · Navigate</div>
+        <div class="hint-row">
+          <span class="hint-item"><b>DRAG</b>지구본 회전</span>
+          <span class="hint-sep"></span>
+          <span class="hint-item"><b>CLICK</b>다이브 스팟 선택</span>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Underwater HUD -->
+    <div id="ocean-ui">
+      <div class="region">
+        <div class="eyebrow"><span class="idx" id="r-idx">—</span><span class="tick"></span>Dive Log</div>
+        <div class="r-name" id="r-name">—</div>
+        <div class="r-meta"><span class="r-country" id="r-country"></span><span class="r-coord" id="r-coord"></span><span class="r-diff" id="r-diff"></span></div>
+        <div class="r-tag" id="r-tag"></div>
+      </div>
+      <div class="gauges">
+        <div class="gauge"><div class="g-val" id="g-depth">0.0</div><div class="g-lab">Depth · m</div></div>
+        <div class="gauge"><div class="g-val" id="g-temp">—</div><div class="g-lab">Temp · °C</div></div>
+        <div class="gauge"><div class="g-val" id="g-viz">—</div><div class="g-lab">Viz · m</div></div>
+      </div>
+      <div class="buddy-tag">
+        <span class="buddy-dot"></span>
+        <span><b>Sea-Buddy</b> 동행 중 · 딥러닝 스마트 트래킹 ON</span>
+      </div>
+      <!-- On-rails course controls -->
+      <div id="course-ui">
+        <div class="course-wp" id="course-wp">
+          <div class="cw-idx">WP 01 / 05</div>
+          <div class="cw-title">—</div>
+          <div class="cw-text">—</div>
+        </div>
+        <div class="course-bar">
+          <button class="course-btn" id="course-back" aria-label="back">↓</button>
+          <div class="course-track" id="course-track">
+            <div class="ct-fill" id="ct-fill"></div>
+            <div class="ct-pos" id="ct-pos"></div>
+          </div>
+          <button class="course-btn" id="course-fwd" aria-label="forward">↑</button>
+        </div>
+        <div class="course-hint">방향키 <b>↑ 전진 · ↓ 후진</b> · 아래 <b>핀 클릭</b>으로 바로 이동 · 드래그로 360° 시야</div>
+      </div>
+      <div class="surface-btn" id="surface-btn"><span class="arrow">↑</span> 수면으로</div>
+    </div>
+
+    <!-- Spot detail / course-preview panel (opens on spot click, before diving) -->
+    <div id="spot-modal">
+      <div class="spot-card">
+        <button class="spot-close" id="spot-close" aria-label="close">✕</button>
+        <div class="spot-course">
+          <canvas id="spot-canvas" width="960" height="480"></canvas>
+          <div class="spot-rank" id="spot-rank"><span class="sr-lab">RANK</span><span class="sr-val">A</span></div>
+          <div class="spot-course-cap">COURSE PREVIEW · Sea-Buddy 3D 지형 스캔</div>
+          <div class="spot-course-legend">
+            <span><i class="lg lg-safe"></i>안전 루트</span>
+            <span><i class="lg lg-haz"></i>위험 · 급조류</span>
+          </div>
+        </div>
+        <div class="spot-body">
+          <div class="spot-head">
+            <div>
+              <div class="spot-eyebrow" id="spot-en">—</div>
+              <div class="spot-name" id="spot-name">—</div>
+              <div class="spot-country" id="spot-country">—</div>
+            </div>
+            <div class="spot-diff"><span class="spot-rank-chip" id="spot-rank-chip"></span><span class="spot-stars" id="spot-stars"></span><span class="spot-diff-n" id="spot-diff-n"></span><span class="spot-diff-lab">난이도</span></div>
+          </div>
+          <button class="spot-dive" id="spot-dive"><span>이 코스로 강하</span><span class="sd-i">↓</span></button>
+          <div class="spot-tag" id="spot-tag">—</div>
+          <div class="spot-stats" id="spot-stats"></div>
+          <div class="spot-species" id="spot-species"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dive splash transition -->
+    <div id="splash"><canvas id="splash-canvas"></canvas></div>
+
+    <!-- Footage modal -->
+    <div id="modal">
+      <div class="modal-card">
+        <button class="modal-close" id="modal-close" aria-label="close">✕</button>
+        <canvas class="m-media" id="m-media" width="560" height="350"></canvas>
+        <video class="m-media" id="m-video" muted loop playsinline style="display:none"></video>
+        <div class="m-body">
+          <span class="m-badge">Sea-Buddy Capture</span>
+          <div class="m-title" id="m-title"></div>
+          <div class="m-meta" id="m-meta"></div>
+          <div class="m-desc" id="m-desc"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Finish scene (shown at the end of a dive course) -->
+    <div id="finish">
+      <div class="finish-inner">
+        <div class="finish-kicker">SEA-BUDDY · ROUTE COMPLETE</div>
+        <div class="finish-title">FINISH</div>
+        <div class="finish-sub">You've completed this dive.<br />Sea-Buddy successfully recorded this underwater route.</div>
+        <button class="finish-btn" id="finish-btn"><span>더 둘러보기</span><span class="fb-i">↑</span></button>
+      </div>
+    </div>
+
+    <!-- Loader -->
+    <div id="loader">
+      <div class="loader-ring"></div>
+      <div class="brand">SEAOASIS</div>
+      <div class="sub">디지털 트윈 바다를 불러오는 중…</div>
+    </div>
+  </div>
+
+  <!-- Libraries (CDN, no build step — CORS-friendly for GitHub Pages) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="js/noise.js?v=9"></script>
+  <script src="js/data.js?v=9"></script>
+  <script src="js/main.js?v=9"></script>
+</body>
+</html>

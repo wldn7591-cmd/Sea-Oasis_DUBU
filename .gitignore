@@ -1,0 +1,11 @@
+# original (uncompressed) video backups — not for the repo
+_orig/
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.log
+
+# local tooling
+.claude/
+node_modules/
